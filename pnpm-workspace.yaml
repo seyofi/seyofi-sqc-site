@@ -1,0 +1,10 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+  - "functions"
+  - "scripts"
+onlyBuiltDependencies:
+  - esbuild
+  - protobufjs
+  - re2
+  - sharp

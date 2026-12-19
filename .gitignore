@@ -1,0 +1,17 @@
+node_modules/
+dist/
+lib/
+out/
+.next/
+.expo/
+.turbo/
+*.log
+.env
+.env.*
+!.env.example
+functions/deploy/
+*-debug.log
+firebase-export-*/
+ios/
+android/
+.DS_Store

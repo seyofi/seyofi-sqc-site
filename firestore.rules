@@ -1,0 +1,89 @@
+rules_version = '2';
+// SQC Site security rules.
+// Staff (admin, pm, engineer) see everything in their organisation.
+// Clients see only their own projects, published reports, and the NCRs, inspections
+// and photos of those projects. Every status change goes through Cloud Functions.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null && request.auth.token.orgId is string; }
+    function org() { return request.auth.token.orgId; }
+    function role() { return request.auth.token.role; }
+    function isStaff() { return signedIn() && role() in ['admin', 'pm', 'engineer']; }
+    function isManager() { return signedIn() && role() in ['admin', 'pm']; }
+    function sameOrg(data) { return data.orgId == org(); }
+    function isClientOf(data) {
+      // clientIds only ever holds users of the same organisation, so no orgId filter is needed
+      return signedIn() && role() == 'client' && request.auth.uid in data.clientIds;
+    }
+    function project(id) { return get(/databases/$(database)/documents/projects/$(id)).data; }
+    function unchanged(keys) { return !request.resource.data.diff(resource.data).affectedKeys().hasAny(keys); }
+
+    match /orgs/{orgId} {
+      allow read: if signedIn() && orgId == org();
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || (isStaff() && sameOrg(resource.data)));
+      // only the lang field may be changed by the user; everything else is set by inviteUser
+      allow update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lang']);
+    }
+
+    match /projects/{id} {
+      allow read: if (isStaff() && sameOrg(resource.data)) || isClientOf(resource.data);
+      allow create: if isManager() && sameOrg(request.resource.data)
+        && request.resource.data.memberIds is list && request.resource.data.clientIds is list;
+      allow update: if isManager() && sameOrg(resource.data) && sameOrg(request.resource.data)
+        && unchanged(['ncrSeq', 'irSeq', 'orgId']);
+      allow delete: if signedIn() && role() == 'admin' && sameOrg(resource.data);
+    }
+
+    match /reports/{id} {
+      allow read: if (isStaff() && sameOrg(resource.data))
+        || (isClientOf(resource.data) && resource.data.status == 'published');
+      // engineers write drafts directly so it works offline; status changes go through reportAction
+      allow create: if isStaff() && sameOrg(request.resource.data)
+        && request.resource.data.authorId == request.auth.uid
+        && request.resource.data.status == 'draft'
+        && request.resource.data.version == 0
+        && request.resource.data.clientIds == project(request.resource.data.projectId).clientIds
+        && (role() != 'engineer' || request.auth.uid in project(request.resource.data.projectId).memberIds);
+      allow update: if isStaff() && sameOrg(resource.data)
+        && resource.data.authorId == request.auth.uid
+        && resource.data.status in ['draft', 'returned']
+        && unchanged(['status', 'orgId', 'projectId', 'authorId', 'version', 'contentHash', 'publishedAt', 'clientIds', 'reviewNote', 'createdAt']);
+      allow delete: if isStaff() && sameOrg(resource.data)
+        && resource.data.authorId == request.auth.uid && resource.data.status == 'draft';
+    }
+
+    match /photos/{id} {
+      allow read: if (isStaff() && sameOrg(resource.data))
+        || (isClientOf(resource.data) && resource.data.clientVisible == true);
+      allow create: if isStaff() && sameOrg(request.resource.data)
+        && request.resource.data.takenBy == request.auth.uid
+        && request.resource.data.clientVisible == false
+        && request.resource.data.clientIds == project(request.resource.data.projectId).clientIds;
+      allow update: if isStaff() && sameOrg(resource.data) && resource.data.takenBy == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['caption', 'reportId']);
+    }
+
+    match /ncrs/{id} {
+      allow read: if (isStaff() && sameOrg(resource.data)) || isClientOf(resource.data);
+      allow write: if false; // createNcr / ncrAction only
+    }
+
+    match /inspections/{id} {
+      allow read: if (isStaff() && sameOrg(resource.data)) || isClientOf(resource.data);
+      allow write: if false; // createInspection / recordInspection only
+    }
+
+    match /audit/{id} {
+      allow read: if isManager() && sameOrg(resource.data);
+      allow write: if false;
+    }
+
+    match /outbox/{id} {
+      allow read, write: if false;
+    }
+  }
+}

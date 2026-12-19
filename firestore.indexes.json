@@ -1,0 +1,19 @@
+{
+  "indexes": [
+    { "collectionGroup": "reports", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "orgId", "order": "ASCENDING" }, { "fieldPath": "projectId", "order": "ASCENDING" }, { "fieldPath": "date", "order": "DESCENDING" } ] },
+    { "collectionGroup": "reports", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "orgId", "order": "ASCENDING" }, { "fieldPath": "status", "order": "ASCENDING" }, { "fieldPath": "date", "order": "DESCENDING" } ] },
+    { "collectionGroup": "reports", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "clientIds", "arrayConfig": "CONTAINS" }, { "fieldPath": "status", "order": "ASCENDING" }, { "fieldPath": "projectId", "order": "ASCENDING" }, { "fieldPath": "date", "order": "DESCENDING" } ] },
+    { "collectionGroup": "ncrs", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "orgId", "order": "ASCENDING" }, { "fieldPath": "projectId", "order": "ASCENDING" }, { "fieldPath": "createdAt", "order": "DESCENDING" } ] },
+    { "collectionGroup": "ncrs", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "clientIds", "arrayConfig": "CONTAINS" }, { "fieldPath": "projectId", "order": "ASCENDING" }, { "fieldPath": "createdAt", "order": "DESCENDING" } ] },
+    { "collectionGroup": "inspections", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "orgId", "order": "ASCENDING" }, { "fieldPath": "projectId", "order": "ASCENDING" }, { "fieldPath": "createdAt", "order": "DESCENDING" } ] },
+    { "collectionGroup": "inspections", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "clientIds", "arrayConfig": "CONTAINS" }, { "fieldPath": "projectId", "order": "ASCENDING" }, { "fieldPath": "createdAt", "order": "DESCENDING" } ] }
+  ],
+  "fieldOverrides": []
+}

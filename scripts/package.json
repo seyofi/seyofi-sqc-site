@@ -1,0 +1,17 @@
+{
+  "name": "@sqc/scripts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "seed": "tsx src/seed.ts",
+    "e2e": "tsx src/e2e.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@sqc/shared": "workspace:*",
+    "firebase": "13.5.1",
+    "firebase-admin": "14.7.0"
+  },
+  "devDependencies": { "@types/node": "22.20.8", "tsx": "4.23.16", "typescript": "~5.9.3" }
+}

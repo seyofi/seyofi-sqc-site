@@ -1,0 +1,23 @@
+rules_version = '2';
+// Photos live at orgs/{orgId}/projects/{projectId}/photos/{photoId} (no file extension)
+// and each one has a matching Firestore document photos/{photoId}.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /orgs/{orgId}/projects/{projectId}/photos/{photoId} {
+      function staff() {
+        return request.auth != null && request.auth.token.orgId == orgId
+          && request.auth.token.role in ['admin', 'pm', 'engineer'];
+      }
+      function photoDoc() {
+        return firestore.get(/databases/(default)/documents/photos/$(photoId)).data;
+      }
+      allow read: if staff() || (request.auth != null && request.auth.token.orgId == orgId
+        && request.auth.token.role == 'client'
+        && photoDoc().clientVisible == true && request.auth.uid in photoDoc().clientIds);
+      allow create: if staff()
+        && request.resource.size < 8 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+      allow update, delete: if false;
+    }
+  }
+}
