@@ -2,6 +2,7 @@
 import { signInWithEmailAndPassword } from "firebase/auth";
 import { useEffect, useState } from "react";
 import { auth, errorText } from "@/lib/firebase";
+import { navigate } from "@/lib/nav";
 import { useSession } from "@/lib/session";
 import { Button, ErrorNote, Field, inputClass } from "@/components/ui";
 
@@ -20,7 +21,7 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    if (session) window.location.replace("/");
+    if (session) navigate("/", true);
   }, [session]);
 
   async function login(e?: React.FormEvent, as?: string) {

@@ -3,6 +3,7 @@ import { doc, onSnapshot, type DocumentReference, type Query } from "firebase/fi
 import { getDownloadURL, ref } from "firebase/storage";
 import { useEffect, useState } from "react";
 import { db, storage } from "./firebase";
+import { getParam } from "@/lib/nav";
 
 /** Live list from a Firestore query. Pass null to wait (e.g. until the session is known). */
 export function useQuery<T>(q: Query | null, deps: unknown[]): { data: T[]; loading: boolean; error: string | null } {
@@ -44,6 +45,6 @@ export function usePhotoUrl(storagePath: string | undefined): string | null {
 
 export function useParam(name: string): string | null {
   const [v, setV] = useState<string | null>(null);
-  useEffect(() => setV(new URLSearchParams(window.location.search).get(name)), [name]);
+  useEffect(() => setV(getParam(name)), [name]);
   return v;
 }

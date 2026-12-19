@@ -2,12 +2,13 @@
 import Link from "next/link";
 import { useEffect, type ReactNode } from "react";
 import { roleLabel, t } from "@sqc/shared";
+import { navigate } from "@/lib/nav";
 import { isManager, useSession } from "@/lib/session";
 
 export function Shell({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
   const { session, loading, logout } = useSession();
   useEffect(() => {
-    if (!loading && !session) window.location.replace("/login");
+    if (!loading && !session) navigate("/login", true);
   }, [loading, session]);
   if (loading || !session) return <div className="p-10 text-center text-gray-500">جارٍ التحميل…</div>;
   const nav = [

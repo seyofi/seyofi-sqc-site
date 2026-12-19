@@ -7,6 +7,7 @@ import {
   riyadhToday, severityLabel, t, totalManpower,
   type DailyReport, type Inspection, type InspectionResult, type Ncr, type Photo as PhotoDoc, type Project,
 } from "@sqc/shared";
+import { NewReport } from "@/components/NewReport";
 import { Shell } from "@/components/Shell";
 import { Badge, Button, Card, Empty, ErrorNote, Field, Photo, Progress, inputClass, statusTone } from "@/components/ui";
 import { call, db, errorText } from "@/lib/firebase";
@@ -87,6 +88,8 @@ function ProjectView() {
       </div>
 
       {tab === "reports" && (
+        <div className="space-y-4">
+        {staff && (s.role !== "engineer" || p.memberIds.includes(s.uid)) && <NewReport project={p} />}
         <Card>
           {sortedReports.length === 0 ? <Empty>لا توجد تقارير.</Empty> : (
             <table className="w-full text-sm">
@@ -104,6 +107,7 @@ function ProjectView() {
             </table>
           )}
         </Card>
+        </div>
       )}
 
       {tab === "ncrs" && (
