@@ -1,0 +1,30 @@
+{
+  "expo": {
+    "name": "SQC Site",
+    "slug": "sqc-site",
+    "scheme": "sqcsite",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "ios": {
+      "bundleIdentifier": "com.sqceng.site",
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSCameraUsageDescription": "Take site photos for supervision reports.",
+        "NSLocationWhenInUseUsageDescription": "Stamp site photos with the project location."
+      }
+    },
+    "android": {
+      "package": "com.sqceng.site",
+      "permissions": ["CAMERA", "ACCESS_FINE_LOCATION"]
+    },
+    "plugins": [
+      "expo-router",
+      ["expo-image-picker", { "cameraPermission": "Take site photos for supervision reports." }],
+      ["expo-location", { "locationWhenInUsePermission": "Stamp site photos with the project location." }]
+    ],
+    "extra": { "supportsRTL": true, "forcesRTL": true },
+    "experiments": { "typedRoutes": false }
+  }
+}

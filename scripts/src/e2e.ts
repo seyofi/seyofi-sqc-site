@@ -181,6 +181,24 @@ async function main() {
     assert.ok(audit.size >= 8);
   });
 
+  await step("the queries the apps use are allowed by the rules", async () => {
+    // field app: engineer's own projects
+    const mine = await getDocs(query(collection(eng.db, "projects"), where("orgId", "==", ORG), where("memberIds", "array-contains", eng.uid)));
+    assert.deepEqual(mine.docs.map((d) => d.id), [tower]);
+    // portal: PM review queue
+    const queue = await getDocs(query(collection(pm.db, "reports"), where("orgId", "==", ORG), where("status", "in", ["submitted", "approved"])));
+    assert.ok(queue.size >= 1);
+    // portal: client project page
+    const scope = (c: string) => query(collection(client.db, c), where("clientIds", "array-contains", client.uid), where("projectId", "==", tower));
+    assert.equal((await getDocs(query(collection(client.db, "projects"), where("clientIds", "array-contains", client.uid)))).size, 1);
+    assert.ok((await getDocs(scope("ncrs"))).size >= 2);
+    assert.ok((await getDocs(scope("inspections"))).size >= 2);
+    const photos = await getDocs(query(collection(client.db, "photos"), where("clientIds", "array-contains", client.uid), where("projectId", "==", tower), where("clientVisible", "==", true)));
+    assert.ok(photos.docs.every((d) => d.get("clientVisible") === true) && photos.size >= 3);
+    // a client cannot change project progress
+    await denied(updateDoc(doc(client.db, "projects", tower), { progress: 100 }), "client progress");
+  });
+
   await Promise.all(apps.map((a) => deleteApp(a)));
   console.log(`\n${results.length} checks passed`);
   process.exit(0);

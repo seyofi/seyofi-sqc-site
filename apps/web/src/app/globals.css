@@ -1,0 +1,17 @@
+@import "tailwindcss";
+
+@theme {
+  --color-navy: #0f2a44;
+  --color-navy-soft: #e8eef5;
+  --color-sand: #b8925a;
+  --font-sans: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, "Noto Sans Arabic", sans-serif;
+}
+
+html, body { background: #f6f7f9; color: #1d2733; }
+
+@media print {
+  .no-print { display: none !important; }
+  body { background: white; }
+  .print-page { box-shadow: none !important; border: none !important; margin: 0 !important; padding: 0 !important; }
+  @page { size: A4; margin: 14mm; }
+}
