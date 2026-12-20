@@ -5,6 +5,7 @@ import ProjectPage from "@/app/project/page";
 import ReportPage from "@/app/report/page";
 import NcrPage from "@/app/ncr/page";
 import ChecklistPage from "@/app/checklist/page";
+import WeeklyPage from "@/app/weekly/page";
 import ReviewPage from "@/app/review/page";
 import AdminPage from "@/app/admin/page";
 import { SessionProvider } from "@/lib/session";
@@ -18,6 +19,7 @@ const pages: Record<string, () => JSX.Element> = {
   "/report": ReportPage,
   "/ncr": NcrPage,
   "/checklist": ChecklistPage,
+  "/weekly": WeeklyPage,
   "/review": ReviewPage,
   "/admin": AdminPage,
 };

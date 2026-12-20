@@ -70,7 +70,10 @@ function ProjectView() {
             <h1 className="text-xl font-bold text-navy">{p.nameAr}</h1>
             <div className="mt-1 text-sm text-gray-600">{p.clientName} · {p.city}</div>
           </div>
-          <Badge tone="navy">{t(phaseLabel, p.phase)}</Badge>
+          <div className="flex items-center gap-2">
+            <Link href={`/weekly?id=${p.id}`} className="no-print rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-navy hover:bg-gray-50">التقرير الأسبوعي</Link>
+            <Badge tone="navy">{t(phaseLabel, p.phase)}</Badge>
+          </div>
         </div>
         <div className="mt-4 grid gap-4 md:grid-cols-3">
           <div>

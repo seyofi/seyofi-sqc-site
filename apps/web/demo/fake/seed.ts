@@ -16,6 +16,8 @@ export function seedData(): Data {
   const today = riyadhToday();
   const base = new Date(`${today}T12:00:00Z`).getTime();
   const day = (o: number) => new Date(base + o * 86_400_000).toISOString().slice(0, 10);
+  /** 10 AM Riyadh on day(o), so the weekly report has dated records. */
+  const at = (o: number, h = 10) => new Date(`${day(o)}T${String(h).padStart(2, "0")}:00:00+03:00`).getTime();
   const now = Date.now();
   const d: Data = { users: {}, orgs: {}, projects: {}, reports: {}, photos: {}, ncrs: {}, inspections: {}, checklists: {}, audit: {}, _auth: {} };
 
@@ -68,15 +70,15 @@ export function seedData(): Data {
   };
 
   const ncrs = [
-    { id: "n-1", p: tower, seq: 1, title: "غطاء خرساني أقل من المطلوب", severity: "major", status: "awaiting_action", description: "الغطاء الخرساني في الكمرة B3 حوالي 20 ملم بدل 40 ملم حسب المخططات.", location: "الدور الثالث، كمرة B3", due: day(2) },
-    { id: "n-2", p: tower, seq: 2, title: "تخزين الأسمنت على الأرض مباشرة", severity: "minor", status: "closed", description: "أكياس أسمنت مخزنة على الأرض بدون طبالي وبدون تغطية.", location: "منطقة التخزين", due: day(-5) },
-    { id: "n-3", p: villas, seq: 1, title: "شروخ في لياسة الفيلا 2", severity: "minor", status: "open", description: "شروخ شعرية في اللياسة الخارجية للواجهة الشمالية.", location: "فيلا 2، الواجهة الشمالية", due: day(-1) },
+    { id: "n-1", p: tower, seq: 1, title: "غطاء خرساني أقل من المطلوب", severity: "major", status: "awaiting_action", description: "الغطاء الخرساني في الكمرة B3 حوالي 20 ملم بدل 40 ملم حسب المخططات.", location: "الدور الثالث، كمرة B3", due: day(2), made: -3 },
+    { id: "n-2", p: tower, seq: 2, title: "تخزين الأسمنت على الأرض مباشرة", severity: "minor", status: "closed", description: "أكياس أسمنت مخزنة على الأرض بدون طبالي وبدون تغطية.", location: "منطقة التخزين", due: day(-5), made: -5, closed: -2 },
+    { id: "n-3", p: villas, seq: 1, title: "شروخ في لياسة الفيلا 2", severity: "minor", status: "open", description: "شروخ شعرية في اللياسة الخارجية للواجهة الشمالية.", location: "فيلا 2، الواجهة الشمالية", due: day(-1), made: -4 },
   ];
   for (const n of ncrs) {
     d.ncrs![n.id] = {
       id: n.id, orgId: ORG, projectId: n.p.id, ref: formatRef("NCR", n.seq), title: n.title, description: n.description, severity: n.severity, location: n.location,
       raisedBy: "u-eng1", raisedByName: DEMO_USERS[2].name, responsibleParty: "المقاول الرئيسي", dueDate: n.due, status: n.status, photoIds: [],
-      history: [{ at: now, by: "u-eng1", from: null, to: "open" }], clientIds: n.p.clientIds, createdAt: now, ...(n.status === "closed" ? { closedAt: now } : {}),
+      history: [{ at: at(n.made), by: "u-eng1", from: null, to: "open" }], clientIds: n.p.clientIds, createdAt: at(n.made), ...(n.closed !== undefined ? { closedAt: at(n.closed) } : {}),
     };
   }
   const irs = [
@@ -88,13 +90,13 @@ export function seedData(): Data {
     d.inspections![i.id] = {
       id: i.id, orgId: ORG, projectId: i.p.id, ref: formatRef("IR", i.seq), activity: i.activity, area: i.area, requestedBy: "المقاول الرئيسي",
       scheduledFor: `${day(1)}T09:00:00+03:00`, status: i.status, clientIds: i.p.clientIds, createdAt: now,
-      ...(i.result ? { result: i.result, comments: i.comments, inspectedBy: "u-eng1", inspectedAt: now } : {}),
+      ...(i.result ? { result: i.result, comments: i.comments, inspectedBy: "u-eng1", inspectedAt: at(-2) } : {}),
     };
   }
   const cls = [
-    { id: "c-1", p: tower, seq: 1, templateId: "rebar", area: "بلاطة الدور الثالث", inspectionId: "i-1", fail: ["chairs"], note: "الكراسي غير كافية تحت الحديد العلوي في الجهة الشمالية.", by: "u-eng1" },
-    { id: "c-2", p: tower, seq: 2, templateId: "concrete-pour", area: "بلاطة الدور الثالث", fail: [] as string[], note: "", by: "u-eng1" },
-    { id: "c-3", p: villas, seq: 1, templateId: "blockwork", area: "فيلا 2، الدور الأرضي", fail: [] as string[], note: "", by: "u-eng2" },
+    { id: "c-1", p: tower, seq: 1, templateId: "rebar", area: "بلاطة الدور الثالث", inspectionId: "i-1", fail: ["chairs"], made: at(-2), note: "الكراسي غير كافية تحت الحديد العلوي في الجهة الشمالية.", by: "u-eng1" },
+    { id: "c-2", p: tower, seq: 2, templateId: "concrete-pour", area: "بلاطة الدور الثالث", fail: [] as string[], made: at(-2, 14), note: "", by: "u-eng1" },
+    { id: "c-3", p: villas, seq: 1, templateId: "blockwork", area: "فيلا 2، الدور الأرضي", fail: [] as string[], made: at(-3), note: "", by: "u-eng2" },
   ];
   for (const c of cls) {
     const tpl = checklistTemplate(c.templateId)!;
@@ -103,7 +105,7 @@ export function seedData(): Data {
       ...(c.inspectionId ? { inspectionId: c.inspectionId } : {}),
       answers: Object.fromEntries(tpl.items.map((i) => [i.id, c.fail.includes(i.id) ? "fail" : "pass"])), items: tpl.items,
       note: c.note, result: c.fail.length ? "fail" : "pass", photoIds: [], createdBy: c.by,
-      createdByName: DEMO_USERS.find((u) => u.uid === c.by)!.name, clientIds: c.p.clientIds, createdAt: now,
+      createdByName: DEMO_USERS.find((u) => u.uid === c.by)!.name, clientIds: c.p.clientIds, createdAt: c.made,
     };
   }
   return d;

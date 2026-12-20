@@ -25,6 +25,8 @@ const day = (offset: number) => {
   const d = new Date(Date.UTC(2026, 11, 19) + offset * 86_400_000);
   return d.toISOString().slice(0, 10);
 };
+/** 10 AM Riyadh on day(offset), so the weekly report has dated records. */
+const at = (offset: number, h = 10) => new Date(`${day(offset)}T${String(h).padStart(2, "0")}:00:00+03:00`).getTime();
 
 const demoPhoto = (n: number) => readFileSync(new URL(`../assets/demo-${n}.jpg`, import.meta.url));
 
@@ -130,11 +132,11 @@ async function main() {
 
   const ncrs = [
     { id: "n-1", projectId: tower.id, seq: 1, title: "غطاء خرساني أقل من المطلوب", severity: "major", status: "awaiting_action",
-      description: "الغطاء الخرساني في الكمرة B3 حوالي 20 ملم بدل 40 ملم حسب المخططات.", location: "الدور الثالث، كمرة B3", due: day(2) },
+      description: "الغطاء الخرساني في الكمرة B3 حوالي 20 ملم بدل 40 ملم حسب المخططات.", location: "الدور الثالث، كمرة B3", due: day(2), made: -3 },
     { id: "n-2", projectId: tower.id, seq: 2, title: "تخزين الأسمنت على الأرض مباشرة", severity: "minor", status: "closed",
-      description: "أكياس أسمنت مخزنة على الأرض بدون طبالي وبدون تغطية.", location: "منطقة التخزين", due: day(-5) },
+      description: "أكياس أسمنت مخزنة على الأرض بدون طبالي وبدون تغطية.", location: "منطقة التخزين", due: day(-5), made: -5, closed: -2 },
     { id: "n-3", projectId: "p-villas", seq: 1, title: "شروخ في لياسة الفيلا 2", severity: "minor", status: "open",
-      description: "شروخ شعرية في اللياسة الخارجية للواجهة الشمالية.", location: "فيلا 2، الواجهة الشمالية", due: day(-1) },
+      description: "شروخ شعرية في اللياسة الخارجية للواجهة الشمالية.", location: "فيلا 2، الواجهة الشمالية", due: day(-1), made: -4 },
   ];
   for (const n of ncrs) {
     const project = projects.find((p) => p.id === n.projectId)!;
@@ -142,8 +144,8 @@ async function main() {
       id: n.id, orgId: ORG, projectId: n.projectId, ref: formatRef("NCR", n.seq), title: n.title, description: n.description,
       severity: n.severity, location: n.location, raisedBy: uid.eng1, raisedByName: USERS[2]!.name,
       responsibleParty: "المقاول الرئيسي", dueDate: n.due, status: n.status, photoIds: [],
-      history: [{ at: now, by: uid.eng1, from: null, to: "open" }], clientIds: project.clientIds, createdAt: now,
-      ...(n.status === "closed" ? { closedAt: now } : {}),
+      history: [{ at: at(n.made), by: uid.eng1, from: null, to: "open" }], clientIds: project.clientIds, createdAt: at(n.made),
+      ...(n.closed !== undefined ? { closedAt: at(n.closed) } : {}),
     });
   }
   const irs = [
@@ -156,14 +158,14 @@ async function main() {
     await db.doc(`inspections/${i.id}`).set({
       id: i.id, orgId: ORG, projectId: i.projectId, ref: formatRef("IR", i.seq), activity: i.activity, area: i.area,
       requestedBy: "المقاول الرئيسي", scheduledFor: `${day(1)}T09:00:00+03:00`, status: i.status,
-      ...(i.result ? { result: i.result, comments: i.comments, inspectedBy: uid.eng1, inspectedAt: now } : {}),
+      ...(i.result ? { result: i.result, comments: i.comments, inspectedBy: uid.eng1, inspectedAt: at(-2) } : {}),
       clientIds: project.clientIds, createdAt: now,
     });
   }
   const cls = [
-    { id: "c-1", projectId: tower.id, seq: 1, templateId: "rebar", area: "بلاطة الدور الثالث", inspectionId: "i-1", fail: ["chairs"], note: "الكراسي غير كافية تحت الحديد العلوي في الجهة الشمالية." },
-    { id: "c-2", projectId: tower.id, seq: 2, templateId: "concrete-pour", area: "بلاطة الدور الثالث", fail: [] as string[], note: "" },
-    { id: "c-3", projectId: "p-villas", seq: 1, templateId: "blockwork", area: "فيلا 2، الدور الأرضي", fail: [] as string[], note: "" },
+    { id: "c-1", projectId: tower.id, seq: 1, templateId: "rebar", area: "بلاطة الدور الثالث", inspectionId: "i-1", fail: ["chairs"], made: at(-2), note: "الكراسي غير كافية تحت الحديد العلوي في الجهة الشمالية." },
+    { id: "c-2", projectId: tower.id, seq: 2, templateId: "concrete-pour", area: "بلاطة الدور الثالث", fail: [] as string[], made: at(-2, 14), note: "" },
+    { id: "c-3", projectId: "p-villas", seq: 1, templateId: "blockwork", area: "فيلا 2، الدور الأرضي", fail: [] as string[], made: at(-3), note: "" },
   ];
   for (const c of cls) {
     const project = projects.find((p) => p.id === c.projectId)!;
@@ -173,7 +175,7 @@ async function main() {
       ...(c.inspectionId ? { inspectionId: c.inspectionId } : {}),
       answers: Object.fromEntries(tpl.items.map((i) => [i.id, c.fail.includes(i.id) ? "fail" : "pass"])), items: tpl.items,
       note: c.note, result: c.fail.length ? "fail" : "pass", photoIds: [], createdBy: c.projectId === tower.id ? uid.eng1 : uid.eng2,
-      createdByName: c.projectId === tower.id ? USERS[2]!.name : USERS[3]!.name, clientIds: project.clientIds, createdAt: now,
+      createdByName: c.projectId === tower.id ? USERS[2]!.name : USERS[3]!.name, clientIds: project.clientIds, createdAt: c.made,
     });
   }
   await db.doc(`projects/${tower.id}`).update({ ncrSeq: 2, irSeq: 2, clSeq: 2 });
