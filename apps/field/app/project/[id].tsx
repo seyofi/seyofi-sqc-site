@@ -46,7 +46,10 @@ export default function ProjectScreen() {
         />
         <Btn style={{ flex: 1 }} kind="secondary" label="+ ملاحظة" onPress={() => router.push({ pathname: "/ncr/new", params: { projectId: p.id } })} />
       </Row>
-      <Btn kind="secondary" label="+ قائمة فحص" onPress={() => router.push({ pathname: "/checklist/new", params: { projectId: p.id } })} />
+      <Row>
+        <Btn style={{ flex: 1 }} kind="secondary" label="+ قائمة فحص" onPress={() => router.push({ pathname: "/checklist/new", params: { projectId: p.id } })} />
+        <Btn style={{ flex: 1 }} kind="secondary" label="التقرير الأسبوعي" onPress={() => router.push({ pathname: "/weekly/[id]", params: { id: p.id } })} />
+      </Row>
 
       <Chips<Tab>
         value={tab}
