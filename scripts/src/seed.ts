@@ -8,7 +8,7 @@ import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
 import { readFileSync } from "node:fs";
-import { formatRef, photoPath } from "@sqc/shared";
+import { checklistTemplate, formatRef, photoPath } from "@sqc/shared";
 import { ORG, PASSWORD, USERS } from "./demo";
 
 process.env.FIRESTORE_EMULATOR_HOST ??= "127.0.0.1:8080";
@@ -77,7 +77,7 @@ async function main() {
     },
   ];
   for (const p of projects) {
-    await db.doc(`projects/${p.id}`).set({ ...p, orgId: ORG, createdAt: now, ncrSeq: 0, irSeq: 0 });
+    await db.doc(`projects/${p.id}`).set({ ...p, orgId: ORG, createdAt: now, ncrSeq: 0, irSeq: 0, clSeq: 0 });
   }
 
   const bucket = getStorage().bucket();
@@ -160,8 +160,24 @@ async function main() {
       clientIds: project.clientIds, createdAt: now,
     });
   }
-  await db.doc(`projects/${tower.id}`).update({ ncrSeq: 2, irSeq: 2 });
-  await db.doc("projects/p-villas").update({ ncrSeq: 1, irSeq: 1 });
+  const cls = [
+    { id: "c-1", projectId: tower.id, seq: 1, templateId: "rebar", area: "بلاطة الدور الثالث", inspectionId: "i-1", fail: ["chairs"], note: "الكراسي غير كافية تحت الحديد العلوي في الجهة الشمالية." },
+    { id: "c-2", projectId: tower.id, seq: 2, templateId: "concrete-pour", area: "بلاطة الدور الثالث", fail: [] as string[], note: "" },
+    { id: "c-3", projectId: "p-villas", seq: 1, templateId: "blockwork", area: "فيلا 2، الدور الأرضي", fail: [] as string[], note: "" },
+  ];
+  for (const c of cls) {
+    const project = projects.find((p) => p.id === c.projectId)!;
+    const tpl = checklistTemplate(c.templateId)!;
+    await db.doc(`checklists/${c.id}`).set({
+      id: c.id, orgId: ORG, projectId: c.projectId, ref: formatRef("CL", c.seq), templateId: tpl.id, title: tpl.ar, area: c.area,
+      ...(c.inspectionId ? { inspectionId: c.inspectionId } : {}),
+      answers: Object.fromEntries(tpl.items.map((i) => [i.id, c.fail.includes(i.id) ? "fail" : "pass"])), items: tpl.items,
+      note: c.note, result: c.fail.length ? "fail" : "pass", photoIds: [], createdBy: c.projectId === tower.id ? uid.eng1 : uid.eng2,
+      createdByName: c.projectId === tower.id ? USERS[2]!.name : USERS[3]!.name, clientIds: project.clientIds, createdAt: now,
+    });
+  }
+  await db.doc(`projects/${tower.id}`).update({ ncrSeq: 2, irSeq: 2, clSeq: 2 });
+  await db.doc("projects/p-villas").update({ ncrSeq: 1, irSeq: 1, clSeq: 1 });
 
   console.log("Seeded demo data. Users (password %s):", PASSWORD);
   for (const u of USERS) console.log(`  ${u.role.padEnd(9)} ${u.email}`);

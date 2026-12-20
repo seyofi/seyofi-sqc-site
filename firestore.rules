@@ -1,7 +1,7 @@
 rules_version = '2';
 // SQC Site security rules.
 // Staff (admin, pm, engineer) see everything in their organisation.
-// Clients see only their own projects, published reports, and the NCRs, inspections
+// Clients see only their own projects, published reports, and the NCRs, inspections, checklists
 // and photos of those projects. Every status change goes through Cloud Functions.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -34,7 +34,7 @@ service cloud.firestore {
       allow create: if isManager() && sameOrg(request.resource.data)
         && request.resource.data.memberIds is list && request.resource.data.clientIds is list;
       allow update: if isManager() && sameOrg(resource.data) && sameOrg(request.resource.data)
-        && unchanged(['ncrSeq', 'irSeq', 'orgId']);
+        && unchanged(['ncrSeq', 'irSeq', 'clSeq', 'orgId']);
       allow delete: if signedIn() && role() == 'admin' && sameOrg(resource.data);
     }
 
@@ -75,6 +75,11 @@ service cloud.firestore {
     match /inspections/{id} {
       allow read: if (isStaff() && sameOrg(resource.data)) || isClientOf(resource.data);
       allow write: if false; // createInspection / recordInspection only
+    }
+
+    match /checklists/{id} {
+      allow read: if (isStaff() && sameOrg(resource.data)) || isClientOf(resource.data);
+      allow write: if false; // submitChecklist only
     }
 
     match /audit/{id} {

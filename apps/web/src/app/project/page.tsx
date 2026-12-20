@@ -3,10 +3,11 @@ import Link from "next/link";
 import { collection, doc, query, updateDoc, where } from "firebase/firestore";
 import { useState } from "react";
 import {
-  dualDate, inspectionResultLabel, inspectionStatusLabel, ncrOverdueDays, ncrStatusLabel, phaseLabel, reportStatusLabel,
+  checklistResultLabel, dualDate, inspectionResultLabel, inspectionStatusLabel, ncrOverdueDays, ncrStatusLabel, phaseLabel, reportStatusLabel,
   riyadhToday, severityLabel, t, totalManpower,
-  type DailyReport, type Inspection, type InspectionResult, type Ncr, type Photo as PhotoDoc, type Project,
+  type ChecklistRun, type DailyReport, type Inspection, type InspectionResult, type Ncr, type Photo as PhotoDoc, type Project,
 } from "@sqc/shared";
+import { NewChecklist } from "@/components/NewChecklist";
 import { NewReport } from "@/components/NewReport";
 import { Shell } from "@/components/Shell";
 import { Badge, Button, Card, Empty, ErrorNote, Field, Photo, Progress, inputClass, statusTone } from "@/components/ui";
@@ -14,7 +15,7 @@ import { call, db, errorText } from "@/lib/firebase";
 import { useDoc, useParam, useQuery } from "@/lib/hooks";
 import { isManager, isStaff, useSession } from "@/lib/session";
 
-type Tab = "reports" | "ncrs" | "inspections" | "photos";
+type Tab = "reports" | "ncrs" | "inspections" | "checklists" | "photos";
 
 export default function ProjectPage() {
   return (
@@ -41,6 +42,7 @@ function ProjectView() {
   const reports = useQuery<DailyReport>(scoped("reports", staff ? [] : [where("status", "==", "published")]), [id, s.uid]);
   const ncrs = useQuery<Ncr>(scoped("ncrs"), [id, s.uid]);
   const irs = useQuery<Inspection>(scoped("inspections"), [id, s.uid]);
+  const cls = useQuery<ChecklistRun>(scoped("checklists"), [id, s.uid]);
   const photos = useQuery<PhotoDoc>(scoped("photos", staff ? [] : [where("clientVisible", "==", true)]), [id, s.uid]);
 
   if (project.loading) return <Empty>جارٍ التحميل…</Empty>;
@@ -49,11 +51,13 @@ function ProjectView() {
   const sortedReports = [...reports.data].sort((a, b) => b.date.localeCompare(a.date));
   const sortedNcrs = [...ncrs.data].sort((a, b) => b.createdAt - a.createdAt);
   const sortedIrs = [...irs.data].sort((a, b) => b.createdAt - a.createdAt);
+  const sortedCls = [...cls.data].sort((a, b) => b.createdAt - a.createdAt);
 
   const tabs: [Tab, string, number][] = [
     ["reports", "التقارير اليومية", reports.data.length],
     ["ncrs", "ملاحظات عدم المطابقة", ncrs.data.filter((n) => n.status !== "closed").length],
     ["inspections", "طلبات الفحص", irs.data.length],
+    ["checklists", "قوائم الفحص", cls.data.length],
     ["photos", "الصور", photos.data.length],
   ];
 
@@ -145,6 +149,27 @@ function ProjectView() {
             {sortedIrs.length === 0 ? <Empty>لا توجد طلبات فحص.</Empty> : (
               <ul className="divide-y divide-gray-100 text-sm">
                 {sortedIrs.map((i) => <InspectionRow key={i.id} ir={i} canRecord={staff} />)}
+              </ul>
+            )}
+          </Card>
+        </div>
+      )}
+
+      {tab === "checklists" && (
+        <div className="space-y-4">
+          {staff && (s.role !== "engineer" || p.memberIds.includes(s.uid)) && <NewChecklist projectId={p.id} />}
+          <Card>
+            {sortedCls.length === 0 ? <Empty>لا توجد قوائم فحص.</Empty> : (
+              <ul className="divide-y divide-gray-100 text-sm">
+                {sortedCls.map((c) => (
+                  <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+                    <div>
+                      <Link href={`/checklist?id=${c.id}`} className="font-medium text-navy hover:underline">{c.ref} · {c.title}</Link>
+                      <div className="text-xs text-gray-500">{c.area} · {c.createdByName}{c.note ? ` · ${c.note}` : ""}</div>
+                    </div>
+                    <Badge tone={c.result === "pass" ? "green" : "red"}>{t(checklistResultLabel, c.result)}</Badge>
+                  </li>
+                ))}
               </ul>
             )}
           </Card>

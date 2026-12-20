@@ -3,15 +3,15 @@ import { collection, query, where } from "firebase/firestore";
 import { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import {
-  inspectionStatusLabel, ncrOverdueDays, ncrStatusLabel, reportStatusLabel, riyadhToday, severityLabel, t, totalManpower,
-  type DailyReport, type Inspection, type Ncr, type Project,
+  checklistResultLabel, inspectionStatusLabel, ncrOverdueDays, ncrStatusLabel, reportStatusLabel, riyadhToday, severityLabel, t, totalManpower,
+  type ChecklistRun, type DailyReport, type Inspection, type Ncr, type Project,
 } from "@sqc/shared";
 import { db } from "@/firebase";
 import { useDoc, useQuery } from "@/hooks";
 import { useSession } from "@/session";
 import { Badge, Btn, Card, Chips, Empty, Loading, Progress, Row, T, s } from "@/ui";
 
-type Tab = "reports" | "ncrs" | "irs";
+type Tab = "reports" | "ncrs" | "irs" | "cls";
 
 export default function ProjectScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -22,6 +22,7 @@ export default function ProjectScreen() {
   const reports = useQuery<DailyReport>(scoped("reports"), [id, session?.uid]);
   const ncrs = useQuery<Ncr>(scoped("ncrs"), [id, session?.uid]);
   const irs = useQuery<Inspection>(scoped("inspections"), [id, session?.uid]);
+  const cls = useQuery<ChecklistRun>(scoped("checklists"), [id, session?.uid]);
   if (project.loading || !session) return <Loading />;
   if (!project.data) return <Empty text="المشروع غير موجود." />;
   const p = project.data;
@@ -45,6 +46,7 @@ export default function ProjectScreen() {
         />
         <Btn style={{ flex: 1 }} kind="secondary" label="+ ملاحظة" onPress={() => router.push({ pathname: "/ncr/new", params: { projectId: p.id } })} />
       </Row>
+      <Btn kind="secondary" label="+ قائمة فحص" onPress={() => router.push({ pathname: "/checklist/new", params: { projectId: p.id } })} />
 
       <Chips<Tab>
         value={tab}
@@ -53,6 +55,7 @@ export default function ProjectScreen() {
           { key: "reports", label: `التقارير (${reports.data.length})` },
           { key: "ncrs", label: `الملاحظات (${ncrs.data.filter((n) => n.status !== "closed").length})` },
           { key: "irs", label: `الفحوصات (${irs.data.length})` },
+          { key: "cls", label: `القوائم (${cls.data.length})` },
         ]}
       />
 
@@ -104,6 +107,21 @@ export default function ProjectScreen() {
                     <Badge tone={i.status} label={t(inspectionStatusLabel, i.status)} />
                   </Row>
                   <T muted size={13}>{i.area} · {i.scheduledFor.slice(0, 16).replace("T", " ")}</T>
+                </Card>
+              </Pressable>
+            </Link>
+          )))}
+      {tab === "cls" &&
+        (cls.data.length === 0 ? <Empty text="لا توجد قوائم فحص." /> :
+          [...cls.data].sort((a, b) => b.createdAt - a.createdAt).map((c) => (
+            <Link key={c.id} href={{ pathname: "/checklist/[id]", params: { id: c.id } }} asChild>
+              <Pressable>
+                <Card style={{ gap: 4 }}>
+                  <Row style={{ justifyContent: "space-between" }}>
+                    <T bold style={{ flex: 1 }}>{c.ref} · {c.title}</T>
+                    <Badge tone={c.result === "pass" ? "closed" : "open"} label={t(checklistResultLabel, c.result)} />
+                  </Row>
+                  <T muted size={13}>{c.area} · {c.createdByName}</T>
                 </Card>
               </Pressable>
             </Link>

@@ -25,6 +25,8 @@ export default function RootLayout() {
           <Stack.Screen name="ncr/new" options={{ title: "ملاحظة عدم مطابقة" }} />
           <Stack.Screen name="ncr/[id]" options={{ title: "الملاحظة" }} />
           <Stack.Screen name="inspection/[id]" options={{ title: "طلب الفحص" }} />
+          <Stack.Screen name="checklist/new" options={{ title: "قائمة فحص" }} />
+          <Stack.Screen name="checklist/[id]" options={{ title: "قائمة الفحص" }} />
         </Stack>
       </SessionProvider>
     </SafeAreaProvider>

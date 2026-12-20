@@ -1,4 +1,4 @@
-import { formatRef, photoPath, riyadhToday } from "@sqc/shared";
+import { checklistTemplate, formatRef, photoPath, riyadhToday } from "@sqc/shared";
 import type { Data } from "./store";
 
 export const ORG = "sqc";
@@ -17,7 +17,7 @@ export function seedData(): Data {
   const base = new Date(`${today}T12:00:00Z`).getTime();
   const day = (o: number) => new Date(base + o * 86_400_000).toISOString().slice(0, 10);
   const now = Date.now();
-  const d: Data = { users: {}, orgs: {}, projects: {}, reports: {}, photos: {}, ncrs: {}, inspections: {}, audit: {}, _auth: {} };
+  const d: Data = { users: {}, orgs: {}, projects: {}, reports: {}, photos: {}, ncrs: {}, inspections: {}, checklists: {}, audit: {}, _auth: {} };
 
   for (const u of DEMO_USERS) {
     d.users![u.uid] = { uid: u.uid, orgId: ORG, email: u.email, displayName: u.name, role: u.role, lang: "ar", active: true };
@@ -28,12 +28,12 @@ export function seedData(): Data {
   const tower = {
     id: "p-office-tower", orgId: ORG, code: "SQC-24-01", name: "Office Tower, Al Malqa (demo)", nameAr: "برج مكتبي، حي الملقا (تجريبي)",
     clientName: "مطوّر عقاري (تجريبي)", city: "الرياض", location: { lat: 24.8105, lng: 46.6216 }, phase: "construction", progress: 42,
-    startDate: "2026-06-01", endDate: "2027-12-31", memberIds: ["u-pm", "u-eng1", "u-client"], clientIds: ["u-client"], createdAt: now, ncrSeq: 2, irSeq: 2,
+    startDate: "2026-06-01", endDate: "2027-12-31", memberIds: ["u-pm", "u-eng1", "u-client"], clientIds: ["u-client"], createdAt: now, ncrSeq: 2, irSeq: 2, clSeq: 2,
   };
   const villas = {
     id: "p-villas", orgId: ORG, code: "SQC-24-02", name: "Residential Compound, North Riyadh (demo)", nameAr: "مجمع فلل سكنية، شمال الرياض (تجريبي)",
     clientName: "مالك خاص (تجريبي)", city: "الرياض", location: { lat: 24.8689, lng: 46.7095 }, phase: "construction", progress: 68,
-    startDate: "2026-03-15", endDate: "2027-05-30", memberIds: ["u-pm", "u-eng2"], clientIds: [], createdAt: now, ncrSeq: 1, irSeq: 1,
+    startDate: "2026-03-15", endDate: "2027-05-30", memberIds: ["u-pm", "u-eng2"], clientIds: [], createdAt: now, ncrSeq: 1, irSeq: 1, clSeq: 1,
   };
   d.projects![tower.id] = tower;
   d.projects![villas.id] = villas;
@@ -89,6 +89,21 @@ export function seedData(): Data {
       id: i.id, orgId: ORG, projectId: i.p.id, ref: formatRef("IR", i.seq), activity: i.activity, area: i.area, requestedBy: "المقاول الرئيسي",
       scheduledFor: `${day(1)}T09:00:00+03:00`, status: i.status, clientIds: i.p.clientIds, createdAt: now,
       ...(i.result ? { result: i.result, comments: i.comments, inspectedBy: "u-eng1", inspectedAt: now } : {}),
+    };
+  }
+  const cls = [
+    { id: "c-1", p: tower, seq: 1, templateId: "rebar", area: "بلاطة الدور الثالث", inspectionId: "i-1", fail: ["chairs"], note: "الكراسي غير كافية تحت الحديد العلوي في الجهة الشمالية.", by: "u-eng1" },
+    { id: "c-2", p: tower, seq: 2, templateId: "concrete-pour", area: "بلاطة الدور الثالث", fail: [] as string[], note: "", by: "u-eng1" },
+    { id: "c-3", p: villas, seq: 1, templateId: "blockwork", area: "فيلا 2، الدور الأرضي", fail: [] as string[], note: "", by: "u-eng2" },
+  ];
+  for (const c of cls) {
+    const tpl = checklistTemplate(c.templateId)!;
+    d.checklists![c.id] = {
+      id: c.id, orgId: ORG, projectId: c.p.id, ref: formatRef("CL", c.seq), templateId: tpl.id, title: tpl.ar, area: c.area,
+      ...(c.inspectionId ? { inspectionId: c.inspectionId } : {}),
+      answers: Object.fromEntries(tpl.items.map((i) => [i.id, c.fail.includes(i.id) ? "fail" : "pass"])), items: tpl.items,
+      note: c.note, result: c.fail.length ? "fail" : "pass", photoIds: [], createdBy: c.by,
+      createdByName: DEMO_USERS.find((u) => u.uid === c.by)!.name, clientIds: c.p.clientIds, createdAt: now,
     };
   }
   return d;

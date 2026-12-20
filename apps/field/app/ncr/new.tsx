@@ -9,10 +9,10 @@ import { useSession } from "@/session";
 import { Btn, Card, Chips, ErrorText, Input, Loading, PhotoThumb, Row, T, s } from "@/ui";
 
 export default function NewNcr() {
-  const { projectId } = useLocalSearchParams<{ projectId: string }>();
+  const { projectId, title, location, description } = useLocalSearchParams<{ projectId: string; title?: string; location?: string; description?: string }>();
   const { session } = useSession();
   const project = useDoc<Project>(projectId ? `projects/${projectId}` : null);
-  const [f, setF] = useState({ title: "", description: "", severity: "minor" as NcrSeverity, location: "", responsibleParty: "المقاول الرئيسي", dueDate: riyadhToday() });
+  const [f, setF] = useState({ title: title ?? "", description: description ?? "", severity: "minor" as NcrSeverity, location: location ?? "", responsibleParty: "المقاول الرئيسي", dueDate: riyadhToday() });
   const [photoIds, setPhotoIds] = useState<string[]>([]);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

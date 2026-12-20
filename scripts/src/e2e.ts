@@ -11,7 +11,7 @@ import {
 } from "firebase/firestore";
 import { connectFunctionsEmulator, getFunctions, httpsCallable } from "firebase/functions";
 import { connectStorageEmulator, getBytes, getStorage, ref } from "firebase/storage";
-import { photoPath, riyadhToday } from "@sqc/shared";
+import { checklistTemplate, photoPath, riyadhToday } from "@sqc/shared";
 import { ORG, PASSWORD } from "./demo";
 
 setLogLevel("silent"); // denied writes are expected in these checks
@@ -181,6 +181,24 @@ async function main() {
     assert.ok(audit.size >= 8);
   });
 
+  await step("checklists: every item answered, a failed item needs a note, and only assigned staff submit", async () => {
+    const tpl = checklistTemplate("rebar")!;
+    const answers: Record<string, string> = Object.fromEntries(tpl.items.map((i) => [i.id, "pass"]));
+    const ok = await eng.call<{ ref: string; result: string; id: string }>("submitChecklist", { projectId: tower, templateId: "rebar", area: "Roof slab", answers });
+    assert.equal(ok.ref, "CL-003");
+    assert.equal(ok.result, "pass");
+    const { chairs: _c, ...missing } = answers;
+    await assert.rejects(eng.call("submitChecklist", { projectId: tower, templateId: "rebar", area: "Roof slab", answers: missing }));
+    await assert.rejects(eng.call("submitChecklist", { projectId: tower, templateId: "rebar", area: "Roof slab", answers: { ...answers, chairs: "fail" } }));
+    const bad = await eng.call<{ result: string }>("submitChecklist", { projectId: tower, templateId: "rebar", area: "Roof slab", answers: { ...answers, chairs: "fail" }, note: "Add chairs" });
+    assert.equal(bad.result, "fail");
+    await denied(eng2.call("submitChecklist", { projectId: tower, templateId: "rebar", area: "x", answers }), "engineer of another project");
+    await denied(setDoc(doc(pm.db, "checklists", "forged"), { orgId: ORG, projectId: tower, clientIds: [client.uid] }), "direct checklist write");
+    const seen = await getDoc(doc(client.db, "checklists", ok.id));
+    assert.equal(seen.get("result"), "pass");
+    await denied(getDocs(query(collection(eng2.db, "checklists"), where("clientIds", "array-contains", client.uid))), "engineer queries by clientIds");
+  });
+
   await step("the queries the apps use are allowed by the rules", async () => {
     // field app: engineer's own projects
     const mine = await getDocs(query(collection(eng.db, "projects"), where("orgId", "==", ORG), where("memberIds", "array-contains", eng.uid)));
@@ -193,6 +211,8 @@ async function main() {
     assert.equal((await getDocs(query(collection(client.db, "projects"), where("clientIds", "array-contains", client.uid)))).size, 1);
     assert.ok((await getDocs(scope("ncrs"))).size >= 2);
     assert.ok((await getDocs(scope("inspections"))).size >= 2);
+    assert.ok((await getDocs(scope("checklists"))).size >= 4);
+    assert.equal((await getDocs(query(collection(eng.db, "checklists"), where("orgId", "==", ORG), where("projectId", "==", tower)))).size, 4);
     const photos = await getDocs(query(collection(client.db, "photos"), where("clientIds", "array-contains", client.uid), where("projectId", "==", tower), where("clientVisible", "==", true)));
     assert.ok(photos.docs.every((d) => d.get("clientVisible") === true) && photos.size >= 3);
     // a client cannot change project progress

@@ -64,3 +64,14 @@ export const inviteUserSchema = z.object({
 export type InviteUserInput = z.infer<typeof inviteUserSchema>;
 
 export const ncrStatusSchema = z.enum(NCR_STATUSES);
+
+export const submitChecklistSchema = z.object({
+  projectId: z.string().min(1),
+  templateId: z.string().min(1),
+  area: z.string().trim().min(1).max(140),
+  inspectionId: z.string().min(1).optional(),
+  answers: z.record(z.string(), z.enum(["pass", "fail", "na"])),
+  note: z.string().trim().max(2000).default(""),
+  photoIds: z.array(z.string()).max(30).default([]),
+});
+export type SubmitChecklistInput = z.infer<typeof submitChecklistSchema>;

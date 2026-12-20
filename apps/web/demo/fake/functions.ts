@@ -2,6 +2,7 @@
 import {
   WorkflowError, createInspectionSchema, createNcrSchema, formatRef, inspectionStatusAfter, inviteUserSchema, ncrActionSchema,
   nextNcrStatus, nextReportStatus, recordInspectionSchema, reportActionSchema, type Role,
+  ChecklistError, checklistTemplate, evaluateChecklist, submitChecklistSchema,
 } from "@sqc/shared";
 import { auth } from "./auth";
 import { all, FakeError, newId, read, write } from "./store";
@@ -137,6 +138,31 @@ const handlers: Record<string, (data: unknown) => Promise<unknown>> = {
     write("inspections", i.id, { status, result: input.result, comments: input.comments ?? "", inspectedBy: c.uid, inspectedAt: Date.now() }, true);
     audit(c, "inspection.record", i.id);
     return { status };
+  },
+
+  async submitChecklist(data) {
+    const c = caller(STAFF);
+    const input = parse<{ projectId: string; templateId: string; area: string; inspectionId?: string; answers: Record<string, "pass" | "fail" | "na">; note: string; photoIds: string[] }>(submitChecklistSchema, data);
+    const tpl = checklistTemplate(input.templateId);
+    if (!tpl) throw new FakeError("functions/invalid-argument", "Unknown checklist");
+    let result: "pass" | "fail";
+    try {
+      result = evaluateChecklist(tpl, input.answers, input.note).result;
+    } catch (e) {
+      if (e instanceof ChecklistError) throw new FakeError("functions/invalid-argument", e.message);
+      throw e;
+    }
+    const p = project(c, input.projectId);
+    const seq = (p.clSeq ?? 0) + 1;
+    const id = newId();
+    write("projects", p.id, { clSeq: seq }, true);
+    write("checklists", id, {
+      id, orgId: c.orgId, projectId: p.id, ref: formatRef("CL", seq), templateId: tpl.id, title: tpl.ar, area: input.area,
+      ...(input.inspectionId ? { inspectionId: input.inspectionId } : {}), answers: input.answers, items: tpl.items, note: input.note,
+      result, photoIds: input.photoIds, createdBy: c.uid, createdByName: c.name, clientIds: p.clientIds, createdAt: Date.now(),
+    });
+    audit(c, "checklist.submit", id);
+    return { id, ref: formatRef("CL", seq), result };
   },
 
   async inviteUser(data) {

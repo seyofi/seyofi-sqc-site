@@ -28,6 +28,11 @@ import {
   type Ncr,
   type Project,
   type Role,
+  ChecklistError,
+  checklistTemplate,
+  evaluateChecklist,
+  submitChecklistSchema,
+  type ChecklistRun,
 } from "@sqc/shared";
 import { REGION } from "./config";
 
@@ -299,6 +304,58 @@ export const recordInspection = onCall(async (req) => {
     });
     audit(tx, c, "inspection.record", ref.id, { result: input.result });
     return { status };
+  });
+});
+
+// ---------------- checklists ----------------
+
+export const submitChecklist = onCall(async (req) => {
+  const c = caller(req, STAFF);
+  const input = parse(submitChecklistSchema, req.data);
+  const template = checklistTemplate(input.templateId);
+  if (!template) throw new HttpsError("invalid-argument", "Unknown checklist");
+  let evaluated: ReturnType<typeof evaluateChecklist>;
+  try {
+    evaluated = evaluateChecklist(template, input.answers, input.note);
+  } catch (e) {
+    if (e instanceof ChecklistError) throw new HttpsError("invalid-argument", e.message);
+    throw e;
+  }
+  return db.runTransaction(async (tx) => {
+    const project = await loadProject(tx, c.orgId, input.projectId, c.uid, c.role);
+    if (input.inspectionId) {
+      const ir = await tx.get(db.doc(`inspections/${input.inspectionId}`));
+      if (!ir.exists || ir.get("projectId") !== input.projectId) throw new HttpsError("invalid-argument", "Inspection is not in this project");
+    }
+    for (const id of input.photoIds) {
+      const ph = await tx.get(db.doc(`photos/${id}`));
+      if (!ph.exists || ph.get("projectId") !== input.projectId) throw new HttpsError("invalid-argument", "Photo is not in this project");
+    }
+    const seq = ((project.data as unknown as { clSeq?: number }).clSeq ?? 0) + 1;
+    const ref = db.collection("checklists").doc();
+    const run: Omit<ChecklistRun, "id"> = {
+      orgId: c.orgId,
+      projectId: input.projectId,
+      ref: formatRef("CL", seq),
+      templateId: template.id,
+      title: template.ar,
+      area: input.area,
+      ...(input.inspectionId ? { inspectionId: input.inspectionId } : {}),
+      answers: input.answers,
+      items: template.items,
+      note: input.note,
+      result: evaluated.result,
+      photoIds: input.photoIds,
+      createdBy: c.uid,
+      createdByName: c.name,
+      clientIds: project.data.clientIds,
+      createdAt: Date.now(),
+    };
+    tx.update(project.ref, { clSeq: seq });
+    tx.create(ref, run);
+    for (const id of input.photoIds) tx.update(db.doc(`photos/${id}`), { clientVisible: true });
+    audit(tx, c, "checklist.submit", ref.id, { ref: run.ref, result: run.result, failed: evaluated.failed });
+    return { id: ref.id, ref: run.ref, result: run.result };
   });
 });
 

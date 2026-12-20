@@ -53,7 +53,7 @@ function canRead(col: string, d: Record<string, unknown>): boolean {
   if (!clients.includes(m.uid)) return false;
   if (col === "reports") return d.status === "published";
   if (col === "photos") return d.clientVisible === true;
-  return ["projects", "ncrs", "inspections"].includes(col);
+  return ["projects", "ncrs", "inspections", "checklists"].includes(col);
 }
 
 function canWrite(col: string): boolean {

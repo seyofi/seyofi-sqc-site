@@ -7,7 +7,7 @@ import { seedData } from "./seed";
 type Doc = Record<string, unknown>;
 export type Data = Record<string, Record<string, Doc>>;
 
-const KEY = "sqc-demo-v1";
+const KEY = "sqc-demo-v2";
 let data: Data = load();
 const listeners = new Set<() => void>();
 

@@ -45,6 +45,13 @@ export default function InspectionScreen() {
         {i.result && <T>النتيجة: {t(inspectionResultLabel, i.result)}{i.comments ? ` · ${i.comments}` : ""}</T>}
       </Card>
       {open && (
+        <Btn
+          kind="secondary"
+          label="تعبئة قائمة فحص لهذا الطلب"
+          onPress={() => router.push({ pathname: "/checklist/new", params: { projectId: i.projectId, inspectionId: i.id, area: i.area } })}
+        />
+      )}
+      {open && (
         <Card>
           <T bold style={{ marginBottom: 8 }}>نتيجة الفحص</T>
           <Chips<InspectionResult> value={result} onChange={setResult} options={(["approved", "approved_with_comments", "rejected"] as const).map((k) => ({ key: k, label: t(inspectionResultLabel, k) }))} />
