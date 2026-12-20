@@ -7,6 +7,7 @@
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "emulators": "firebase emulators:start --project demo-sqc-site",
+    "emulators:keep": "firebase emulators:start --project demo-sqc-site --import ./.emulator-data --export-on-exit ./.emulator-data",
     "seed": "pnpm --filter @sqc/scripts seed",
     "e2e": "firebase emulators:exec --project demo-sqc-site --only auth,firestore,functions,storage \"pnpm --filter @sqc/scripts seed && pnpm --filter @sqc/scripts e2e\"",
     "dev:web": "pnpm --filter @sqc/web dev",
