@@ -2,6 +2,7 @@
   "expo": {
     "name": "SQC Site",
     "slug": "sqc-site",
+    "owner": "seyofi",
     "scheme": "sqcsite",
     "version": "0.1.0",
     "orientation": "portrait",
@@ -17,14 +18,35 @@
     },
     "android": {
       "package": "com.sqceng.site",
-      "permissions": ["CAMERA", "ACCESS_FINE_LOCATION"]
+      "permissions": [
+        "CAMERA",
+        "ACCESS_FINE_LOCATION"
+      ]
     },
     "plugins": [
       "expo-router",
-      ["expo-image-picker", { "cameraPermission": "Take site photos for supervision reports." }],
-      ["expo-location", { "locationWhenInUsePermission": "Stamp site photos with the project location." }]
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Take site photos for supervision reports."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Stamp site photos with the project location."
+        }
+      ]
     ],
-    "extra": { "supportsRTL": true, "forcesRTL": true },
-    "experiments": { "typedRoutes": false }
+    "extra": {
+      "supportsRTL": true,
+      "forcesRTL": true,
+      "eas": {
+        "projectId": "7b7d00b2-1ede-4090-a68d-240be9f4cfc6"
+      }
+    },
+    "experiments": {
+      "typedRoutes": false
+    }
   }
 }

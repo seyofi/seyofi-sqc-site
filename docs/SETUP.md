@@ -21,7 +21,7 @@ firebase deploy --project sqc-site-dev --only firestore,storage,functions,hostin
 ```
 
 ## 4. تطبيق الجوال
-1. حساب Expo باسم الشركة، ثم `eas init` داخل `apps/field`.
+1. التطبيق مربوط الآن بمشروع `sqc-site` في حساب Expo الخاص بالمطور (`owner: seyofi` و `extra.eas.projectId` في `app.json`). عند التسليم ننقل المشروع لحساب Expo باسم الشركة، أو نغيّر `owner` و `projectId` ونشغّل `eas init` داخل `apps/field`.
 2. المعرّف `com.sqceng.site` في `app.json` (غيّره لو الشركة تفضّل غيره).
 3. حسابا Apple Developer و Google Play كمنظمة يحتاجان رقم D-U-N-S للشركة.
 4. للنشر غير المدرج في App Store (للموظفين والشركاء) اطلب Unlisted distribution من Apple بعد أول مراجعة.
